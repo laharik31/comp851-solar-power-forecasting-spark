@@ -1,0 +1,12 @@
+Model,Protocol,Framework,Configuration,Hardware,Avg_MAE_W,Avg_RMSE_W,MAE_Pct_Cap,RMSE_Pct_Cap,MAE_t1_W,MAE_t5_W,RMSE_t1_W,RMSE_t5_W,Train_Time_Sec
+Persistence,Reference,Reference,P_{t+k} = P_t,CPU,1016.41,2117.66,3.68,7.67,616.69,1305.31,1478.43,2539.28,0.0
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,"5x100 trees, depth 10, 1/3",CPU (n_jobs=-1),1093.07,1947.82,3.96,7.06,681.54,1390.66,1421.12,2294.24,116.61
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,"5x100 trees, depth 10, 1/3, 16p",CPU (local[*]),1110.32,1959.6,4.02,7.1,714.24,1399.53,1437.04,2306.56,524.28
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,"5x50 iter, depth 5, lr 0.1, 32b",CPU (OpenMP),1100.02,1950.29,3.99,7.07,704.24,1398.26,1430.72,2300.78,8.13
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,"5x50 iter, depth 3, lr 0.1, 16p",CPU (local[*]),1216.16,2049.32,4.41,7.43,789.17,1525.0,1485.01,2440.4,58.71
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,"1x100 trees, depth 12",CPU (n_jobs=-1),1071.97,1958.94,3.88,7.1,666.06,1365.24,1424.05,2311.62,84.52
+GBT Exact (scikit-learn),Exploratory,scikit-learn,"5x50 iter, depth 5, exact",CPU (1-thread),1106.02,1951.86,4.01,7.07,682.81,1409.96,1421.54,2302.27,1221.46
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,"5x50 iter, depth 5, lr 0.1, 32p",CPU (local[*]),1162.37,2038.97,4.21,7.39,758.43,1434.36,1496.02,2394.04,150.69
+MLP (PyTorch),Block-Validated,PyTorch,"120 units (43,925 params)",Apple Silicon MPS,1324.05,2062.05,4.8,7.47,874.93,1663.72,1486.66,2461.78,13.89
+SimpleRNN (PyTorch),Block-Validated,PyTorch,"120 units (15,605 params)",Apple Silicon MPS,1201.85,2029.75,4.35,7.35,708.71,1550.81,1458.61,2416.76,98.33
+LSTM (PyTorch),Block-Validated,PyTorch,"120 units (60,605 params)",Apple Silicon MPS,1171.09,2034.69,4.24,7.37,682.49,1525.55,1441.3,2434.53,310.35

@@ -1,0 +1,4 @@
+Model,Avg_MAE_Watts,Avg_RMSE_Watts,MAE_Percent_Capacity,RMSE_Percent_Capacity,MAE_t1,MAE_t5,RMSE_t1,RMSE_t5,Total_Train_Time_Sec,Inference_Latency_ms_per_sample
+Persistence Baseline,1016.41,2117.66,3.68,7.67,616.69,1305.31,1478.43,2539.28,0.0,0.001
+Random Forest,1071.97,1958.94,3.88,7.1,666.06,1365.24,1424.05,2311.62,84.52,0.002
+Gradient Boosted Trees,1106.02,1951.86,4.01,7.07,682.81,1409.96,1421.54,2302.27,1221.46,0.002

@@ -1,0 +1,13 @@
+Framework,Family,Config_Key,Params_JSON,Val_Avg_MAE_W,Val_Avg_RMSE_W,Val_RMSE_t1,Val_RMSE_t2,Val_RMSE_t3,Val_RMSE_t4,Val_RMSE_t5,Val_Fit_Time_Sec
+scikit-learn,RF 5x,sklearn_rf|trees=50|depth=6,"{""n_estimators"": 50, ""max_depth"": 6}",2002.09,3333.55,2406.65,3144.23,3518.06,3722.5,3876.33,25.57
+scikit-learn,RF 5x,sklearn_rf|trees=100|depth=6,"{""n_estimators"": 100, ""max_depth"": 6}",2001.93,3331.39,2398.86,3148.86,3512.6,3722.42,3874.2,54.26
+scikit-learn,RF 5x,sklearn_rf|trees=50|depth=10,"{""n_estimators"": 50, ""max_depth"": 10}",1928.99,3293.22,2318.44,3129.36,3487.75,3698.98,3831.57,43.82
+scikit-learn,RF 5x,sklearn_rf|trees=100|depth=10,"{""n_estimators"": 100, ""max_depth"": 10}",1921.96,3282.13,2308.53,3113.32,3479.57,3679.71,3829.54,84.67
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=3|iter=20|lr=0.05,"{""max_depth"": 3, ""max_iter"": 20, ""learning_rate"": 0.05}",3619.22,4261.8,3608.4,4108.19,4377.63,4546.08,4668.72,2.4
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=3|iter=20|lr=0.1,"{""max_depth"": 3, ""max_iter"": 20, ""learning_rate"": 0.1}",2444.57,3448.49,2516.02,3258.11,3629.86,3843.6,3994.86,2.39
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=3|iter=50|lr=0.05,"{""max_depth"": 3, ""max_iter"": 50, ""learning_rate"": 0.05}",2221.81,3351.57,2385.28,3163.81,3541.6,3758.07,3909.09,4.06
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=3|iter=50|lr=0.1,"{""max_depth"": 3, ""max_iter"": 50, ""learning_rate"": 0.1}",1909.65,3262.18,2265.33,3074.14,3454.77,3675.97,3840.66,3.82
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=5|iter=20|lr=0.05,"{""max_depth"": 5, ""max_iter"": 20, ""learning_rate"": 0.05}",3544.61,4191.88,3535.89,4046.71,4319.49,4474.53,4582.78,3.63
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=5|iter=20|lr=0.1,"{""max_depth"": 5, ""max_iter"": 20, ""learning_rate"": 0.1}",2372.48,3395.11,2454.62,3214.02,3590.79,3791.62,3924.49,3.59
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=5|iter=50|lr=0.05,"{""max_depth"": 5, ""max_iter"": 50, ""learning_rate"": 0.05}",2170.72,3321.46,2343.55,3131.44,3522.66,3735.77,3873.88,6.99
+scikit-learn,HistGBT 5x,sklearn_hgb|depth=5|iter=50|lr=0.1,"{""max_depth"": 5, ""max_iter"": 50, ""learning_rate"": 0.1}",1883.56,3261.9,2255.58,3059.51,3472.37,3681.09,3840.93,6.43

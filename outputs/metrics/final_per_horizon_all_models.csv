@@ -1,0 +1,56 @@
+Model,Protocol,Framework,Horizon,MAE_W,RMSE_W
+Persistence,Reference,Reference,t+1,616.69,1478.43
+Persistence,Reference,Reference,t+2,896.08,1968.3
+Persistence,Reference,Reference,t+3,1068.23,2217.47
+Persistence,Reference,Reference,t+4,1195.75,2384.81
+Persistence,Reference,Reference,t+5,1305.31,2539.28
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+1,681.54,1421.12
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+2,970.84,1823.85
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+3,1146.08,2028.45
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+4,1276.23,2171.41
+RF 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+5,1390.66,2294.24
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+1,714.24,1437.04
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+2,993.87,1839.64
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+3,1157.47,2035.63
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+4,1286.5,2179.11
+RF 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+5,1399.53,2306.56
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+1,704.24,1430.72
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+2,976.35,1826.12
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+3,1144.74,2028.25
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+4,1276.5,2165.59
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,scikit-learn,t+5,1398.26,2300.78
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+1,789.17,1485.01
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+2,1096.72,1906.81
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+3,1262.0,2114.53
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+4,1407.92,2299.85
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Apache Spark MLlib,t+5,1525.0,2440.4
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,t+1,666.06,1424.05
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,t+2,952.47,1836.06
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,t+3,1122.25,2037.26
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,t+4,1253.81,2185.73
+RF Multi-Output (scikit-learn),Exploratory,scikit-learn,t+5,1365.24,2311.62
+GBT Exact (scikit-learn),Exploratory,scikit-learn,t+1,682.81,1421.54
+GBT Exact (scikit-learn),Exploratory,scikit-learn,t+2,985.27,1832.27
+GBT Exact (scikit-learn),Exploratory,scikit-learn,t+3,1165.04,2030.67
+GBT Exact (scikit-learn),Exploratory,scikit-learn,t+4,1287.05,2172.56
+GBT Exact (scikit-learn),Exploratory,scikit-learn,t+5,1409.96,2302.27
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,t+1,758.43,1496.02
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,t+2,1047.14,1909.31
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,t+3,1221.2,2129.33
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,t+4,1350.74,2266.13
+GBT (Spark MLlib),Exploratory,Apache Spark MLlib,t+5,1434.36,2394.04
+MLP (PyTorch),Block-Validated,PyTorch,t+1,874.93,1486.66
+MLP (PyTorch),Block-Validated,PyTorch,t+2,1187.14,1905.43
+MLP (PyTorch),Block-Validated,PyTorch,t+3,1378.99,2150.96
+MLP (PyTorch),Block-Validated,PyTorch,t+4,1515.47,2305.43
+MLP (PyTorch),Block-Validated,PyTorch,t+5,1663.72,2461.78
+SimpleRNN (PyTorch),Block-Validated,PyTorch,t+1,708.71,1458.61
+SimpleRNN (PyTorch),Block-Validated,PyTorch,t+2,1066.04,1889.06
+SimpleRNN (PyTorch),Block-Validated,PyTorch,t+3,1260.27,2109.01
+SimpleRNN (PyTorch),Block-Validated,PyTorch,t+4,1423.45,2275.31
+SimpleRNN (PyTorch),Block-Validated,PyTorch,t+5,1550.81,2416.76
+LSTM (PyTorch),Block-Validated,PyTorch,t+1,682.49,1441.3
+LSTM (PyTorch),Block-Validated,PyTorch,t+2,1030.41,1890.37
+LSTM (PyTorch),Block-Validated,PyTorch,t+3,1225.01,2120.11
+LSTM (PyTorch),Block-Validated,PyTorch,t+4,1391.97,2287.13
+LSTM (PyTorch),Block-Validated,PyTorch,t+5,1525.55,2434.53

@@ -1,0 +1,292 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx,array}
+\usepackage{url}
+\usepackage{microtype}
+
+\begin{document}
+
+\title{Reproducible Solar Power Forecasting Through Distributed Big Data Processing and Computationally Efficient Machine Learning}
+
+\author{
+\IEEEauthorblockN{Lahari Kari}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{North Carolina A\&T State University}, Greensboro, NC, USA \\
+\textbf{Role:} Sole investigator (project lead, implementation, experiments, and writing)}
+\thanks{Final Project Report for COMP 851: Big Data Analytics, Fall 2026.}
+}
+
+\maketitle
+
+\begin{abstract}
+Very short-term photovoltaic (PV) power forecasting (1--5 minutes ahead) is critical for grid frequency regulation and energy storage dispatch. Prior work by Andrade et al.\ showed that recurrent neural architectures incur high per-epoch training costs relative to simpler feedforward models with modest accuracy gains. This project investigates the accuracy, runtime, and scalability trade-offs of Apache Spark, single-node tree ensembles, and deep sequence architectures under a unified, leakage-free solar forecasting workflow. Using 949,980 one-minute telemetry records (543~MB) from a public floating PV site in Orlando, Florida, we implement both a single-process Pandas/NumPy reference pipeline and a refactored PySpark distributed pipeline using day-partitioned contiguous block detection, single-projection lag/lead generation, \texttt{VectorAssembler}, and train-only \texttt{MinMaxScaler}. An automated parity audit verifies exact stage counts (108,607 clean daylight rows, 207 contiguous blocks, 49,393 training+validation and 17,402 test windows) and floating-point agreement ($\max |\Delta X_{\text{train}}| = 2.61 \times 10^{-7}$, $\max |\Delta y_{\text{test}}| = 0.0000$~W). Using a strict chronological block-separated train/validation/test split (132/33/42 blocks; 13.82~h and 13.88~h observation-boundary gaps), we perform 12-configuration hyperparameter tuning for Spark MLlib (via \texttt{ParamGridBuilder} directly on Parquet) and matched scikit-learn ensembles, refitting winners on all 165 training blocks alongside block-validated PyTorch MLP, SimpleRNN, and LSTM baselines. On the held-out test set, all scikit-learn tree models and Spark MLlib Random Forest (1,959.60~W RMSE) outperform MLP (2,062.05~W), SimpleRNN (2,029.75~W), and LSTM (2,034.69~W) on both MAE and RMSE, while persistence retains the lowest overall MAE (1,016.41~W). Native multi-core \texttt{Hist\-Gradient\-Boosting\-Regressor} achieves 1,950.29~W RMSE in 8.13~s refit time (33.31~s for 8-config tuning) versus 58.71~s refit (394.22~s tuning) for Spark MLlib GBT and 310.35~s for LSTM on Apple Silicon MPS. Fixed-16-partition local Spark benchmarks yield monotonic strong-scaling speedups up to $2.24\times$ for ETL and $2.65\times$ for RF training across 1--8 cores, while chronological data-size scaling (25\%--100\% of real blocks at 4 cores) shows scikit-learn RF runtime growing $5.04\times$ versus $1.55\times$ for Spark MLlib RF as fixed JVM overhead amortizes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Photovoltaic power forecasting, Apache Spark, PySpark, Spark MLlib, hyperparameter tuning, big data analytics, random forest, gradient-boosted trees, LSTM, scalability.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rapid deployment of solar photovoltaic (PV) systems, from distributed rooftops to utility-scale floating photovoltaic (FPV) arrays, has introduced substantial short-term volatility into electrical grids \cite{dimd2022}. Cloud passage and microclimatic fluctuations can swing plant output by thousands of watts within minutes \cite{pombo2022}, requiring accurate 1-to-5-minute-ahead forecasts to manage spinning reserves, frequency regulation, and battery energy storage dispatch \cite{marweni2023}.
+
+Much recent research focuses on deep neural architectures---Multilayer Perceptrons (MLP), Recurrent Neural Networks (RNN), and Long Short-Term Memory (LSTM) networks \cite{huang2023,su2025,lauria2022}. In a widely cited benchmark on a 5~kW installation in Brazil, Andrade et al.\ \cite{andrade2023} evaluated 5-minute-ahead forecasting from 120 minutes of lagged irradiance, module temperature, and power telemetry. They found that an optimized MLP achieved accuracy comparable to recurrent networks (117.31~W MAE / 343.70~W RMSE vs.\ 114.74~W / 340.17~W for RNN and 114.73~W / 341.93~W for LSTM) while requiring 4~s/epoch versus 125~s/epoch for RNN and 323~s/epoch for LSTM \cite{andrade2023}. This highlights a sharp trade-off between recurrent complexity and training cost.
+
+Simultaneously, utility-scale solar telemetry creates a big data engineering challenge: multi-year, one-minute multivariate loggers across fleets of inverters produce millions of records that require scalable cleaning, gap-aware windowing, hyperparameter optimization, and distributed modeling \cite{falope2026}. Apache Spark and MLlib \cite{meng2016} provide horizontal data-parallel execution, yet introduce JVM, serialization, and shuffle overhead \cite{asgari2022,ali2024}. This motivates our central research question: \emph{How do Apache Spark/PySpark processing and Spark MLlib tree ensembles compare against single-node Pandas/scikit-learn implementations and deep sequence architectures in forecasting accuracy, hyperparameter-tuning runtime, and local parallel scalability under a unified, leakage-free high-frequency PV forecasting protocol?}
+
+Because the original Brazilian dataset from Andrade et al.\ was unavailable, all empirical experiments use a public high-resolution floating PV dataset from Orlando, Florida \cite{matam_oedi}. Accordingly, our MLP, SimpleRNN, and LSTM experiments constitute an \emph{architectural and protocol replication} of Andrade et al.\ on Orlando telemetry rather than a dataset-identical reproduction. Every quantitative result reported herein is directly measured and independently audited from saved test prediction matrices and execution logs.
+
+\section{Literature Review}
+Recent PV forecasting and big data analytics literature spans four intersecting themes:
+
+\textbf{Data-Driven Short-Term PV Forecasting:} At 1--5-minute horizons, numerical weather prediction models lack the spatial and temporal resolution to track individual cloud edges \cite{pombo2022}. Machine learning has therefore become the dominant paradigm. Dimd et al.\ \cite{dimd2022} reviewed PV forecasting models and noted the consistent competitiveness of tree-based ensembles against classical baselines. Pombo et al.\ \cite{pombo2022} established systematic ML benchmarking protocols, while hybrid optimization \cite{alrashidi2023}, multiscale decomposition \cite{marweni2023}, and grid-searched ML/DL pipelines \cite{elshahat2024} further demonstrated the sensitivity of short-term accuracy to feature engineering and model selection.
+
+\textbf{Telemetry Quality, Lagged Inputs, and Floating PV:} Incorporating lagged meteorological and generation signals improves short-term prediction \cite{tucci2024}, and spatial-temporal transfer methods address sites lacking local sensors \cite{messias2026}. For floating PV systems, Sulaiman et al.\ \cite{sulaiman2024} showed that water-moderated microclimates alter module thermal behavior, while Keddouda et al.\ \cite{keddouda2024} underscored module temperature as a key predictor of electrical efficiency. Operational loggers frequently suffer dropouts and sentinel spikes; Falope et al.\ \cite{falope2026} demonstrated that cleaning policies and missing-data handling strongly govern downstream forecasting fidelity.
+
+\textbf{Deep Sequence Capacity vs.\ Computational Cost:} Memory-augmented recurrent networks \cite{huang2023}, hybrid deep irradiance models \cite{su2025}, and fractional-derivative approaches \cite{lauria2022} aim to capture rapid temporal ramps. However, Andrade et al.\ \cite{andrade2023} showed that recurrent gating in LSTMs can multiply training cost by nearly two orders of magnitude over feedforward models for marginal accuracy differences, motivating systematic comparison against tree ensembles.
+
+\textbf{Distributed Tree Ensembles in Apache Spark:} Random Forests \cite{breiman2001} and Gradient-Boosted Trees \cite{friedman2001} handle collinear lag features and nonlinear interactions without specialized GPU hardware. Apache Spark MLlib \cite{meng2016} scales these learners horizontally and has been applied to high-volume smart-meter load streams \cite{ali2024} and spatiotemporally partitioned distributed random forests \cite{asgari2022}. Yet few studies perform a parity-audited, validation-tuned comparison uniting PySpark ETL, Spark MLlib, matched single-node tree libraries, and replicated deep sequence networks under one chronological PV benchmark.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig1_architecture_workflow.png}
+\caption{End-to-End Reproducible Computational Workflow. Both the single-process Pandas/NumPy reference pipeline and the refactored PySpark distributed pipeline (day-partitioned contiguous blocks, single-projection lag/lead engineering, \texttt{VectorAssembler}, train-only \texttt{MinMaxScaler}) are verified to floating-point parity before feeding block-validated hyperparameter tuning, refit evaluation, and controlled Spark core- and data-size scaling benchmarks.}
+\label{fig:workflow}
+\end{figure*}
+
+\section{Methodology and System Architecture}
+Fig.~\ref{fig:workflow} illustrates the complete verified workflow implemented in our repository. (An earlier synthetic mock generator, \path{generate_mock_dat.py}, used strictly as an initial pipeline test fixture prior to acquiring the real dataset, is excluded from all experiments below.)
+
+\subsection{Dataset Ingestion, Unit Validation, and Cleaning}
+We use the Orlando, Florida floating PV telemetry archive published by FSEC and NREL on OEDI \cite{matam_oedi}, containing 949,980 one-minute rows (543~MB CSV) from February 2021 to July 2024. Matching Andrade et al.'s three physical channels, we extract plane-of-array irradiance (\texttt{POAIR1}, $\text{W/m}^2$), back-surface module temperature (\texttt{SEPTMA}, $^\circ\text{C}$), and inverter active AC power (\texttt{INVPWR}).
+
+\textbf{Physical Unit Verification:} Although raw metadata labels \texttt{INVPWR} in kW, peak readings reach 30,832 on a system rated at 27.6~kW AC (31.5~kW DC). Interpreting raw values directly as kW would imply $>30$~MW output; we therefore treat \texttt{INVPWR} as Watts throughout, consistent with the rated capacity.
+
+\textbf{Sentinel and Daylight Filtering:} Integer sentinel values $32766$ and $32767$ appear across channels during missing-data intervals and are treated as invalid records. We discard any row with values $\ge 32765$ across the three channels, exclude nighttime noise ($\text{POAIR1} \le 10~\text{W/m}^2$), and remove reverse-current artifacts ($\text{INVPWR} < 0$~W). Across all 949,980 raw rows, zero malformed timestamps occur and exactly \textbf{108,607 observations (11.4\%)} survive cleaning.
+
+\subsection{Day-Partitioned Contiguous Blocks and PySpark Pipeline}
+Sliding windows cannot span sensor gaps without corrupting temporal dynamics. We therefore group observations into contiguous one-minute blocks ($\Delta t = 60$~s) with length $\ge 125$ minutes (120 input steps plus 5 forecast steps), yielding \textbf{207 valid contiguous blocks} spanning May 2022 through January 2024.
+
+An important Spark engineering refinement emerged during refactoring. Naive global windowing (\path{Window.orderBy("TIMESTAMP")}) forces all records into a single partition, serializing preprocessing. Auditing the Orlando telemetry showed that all 108,607 clean daylight observations fall between 05:00 and 19:59 local time, with \textbf{zero} contiguous daylight sequences crossing a calendar-day boundary. Partitioning block detection by \texttt{DAY} via \path{Window.partitionBy("DAY").orderBy("TIMESTAMP")} and assigning a globally ordered integer key
+\begin{equation}
+\mathrm{block\_id} = \mathrm{DAY} \times 10{,}000 + \mathrm{day\_block\_seq}
+\end{equation}
+is therefore mathematically equivalent to global ordering while preserving distributed parallelism.
+
+To eliminate Catalyst optimizer plan explosion from chaining 365 sequential \texttt{.withColumn()} calls in a Python loop, all 360 lagged inputs ($t-119, \dots, t$ across three channels) and 5 lead targets ($t+1, \dots, t+5$ for \texttt{INVPWR}) are constructed in a \textbf{single \texttt{.select()} projection} over a block-partitioned, timestamp-ordered window (\path{partitionBy("block_id").orderBy("TIMESTAMP")}) after filtering out blocks shorter than 125 minutes. Features are assembled with Spark's \texttt{VectorAssembler} and scaled to $[0,1]$ using a \texttt{MinMaxScaler} fitted strictly on training partitions before writing columnar Parquet partitions (\path{data/processed_orlando_parquet/}).
+
+\subsection{Chronological Train / Validation / Test Protocol}
+To prevent temporal data leakage during both hyperparameter selection and final evaluation, the 207 valid contiguous blocks are partitioned strictly chronologically into three disjoint subsets:
+\begin{itemize}
+    \item \textbf{Inner-Training Set (132 blocks, 38,099 windows):} Used for fitting candidate models during hyperparameter selection and neural early stopping, and for fitting validation-stage \texttt{MinMaxScaler} parameters exclusively.
+    \item \textbf{Validation Set (33 blocks, 11,294 windows):} Separated from inner-training by a \textbf{13.82-hour} observation-boundary gap with zero shared timestamps; used exclusively to select hyperparameters and early-stopping checkpoints.
+    \item \textbf{Held-Out Test Set (42 blocks, 17,402 windows; Dec.\ 18, 2023 to Jan.\ 25, 2024):} Separated from the 165 combined training+validation blocks by a \textbf{13.88-hour} observation-boundary gap (equivalently, 15.95 hours between forecast origins $t$) with zero overlap.
+\end{itemize}
+
+\textbf{Adapting Spark MLlib Tuning to Time Series:} Standard Spark \texttt{Train\-Validation\-Split} and \texttt{Cross\-Validator} partition rows randomly, which leaks overlapping 120-minute sliding windows across folds. We therefore combine Spark's \texttt{Param\-Grid\-Builder} and \texttt{Regression\-Evaluator} with an explicit chronological block-separated validation loop operating directly on Spark Parquet partitions. For each model family, one configuration is selected strictly by lowest average validation RMSE across all five forecast horizons, then refitted on all 165 training blocks (49,393 windows) before evaluating on the 42 held-out test blocks. Because exploratory fixed-hyperparameter test scores had been examined prior to adding the validation search, we transparently distinguish validation-selected refit models from earlier exploratory baselines throughout.
+
+\subsection{Evaluated Model Families and Metrics}
+Each model maps $\mathbf{X}_t = [\mathbf{z}_{t-119}^T, \dots, \mathbf{z}_t^T]^T \in \mathbb{R}^{360}$ to $\hat{\mathbf{y}}_t = [\hat{P}_{t+1}, \dots, \hat{P}_{t+5}]^T$, evaluated in unscaled Watts across all 17,402 test windows:
+\begin{align}
+\text{MAE}_k &= \frac{1}{N}\sum_{i=1}^{N} \left|P_{i,t+k} - \hat{P}_{i,t+k}\right|, \\
+\text{RMSE}_k &= \sqrt{\frac{1}{N}\sum_{i=1}^{N} \left(P_{i,t+k} - \hat{P}_{i,t+k}\right)^2}.
+\end{align}
+
+All experiments execute on a 10-core Apple Silicon workstation (16~GB RAM, Python 3.14, OpenJDK 17, Apache Spark 4.2.0, scikit-learn 1.9.0, PyTorch 2.15.0):
+\begin{enumerate}
+    \item \textbf{Persistence Baseline:} $\hat{P}_{t+k} = P_t$ for $k \in \{1,\dots,5\}$.
+    \item \textbf{Validation-Tuned Tree Ensembles (Spark MLlib vs.\ scikit-learn):} Identical 12-configuration grids evaluated on the 132/33 block split across all five horizons: (i) \textbf{RF 5$\times$:} $\text{numTrees} \in \{50, 100\} \times \text{maxDepth} \in \{6, 10\}$ ($1/3$ feature subset; 4 configs); (ii) \textbf{GBT / HistGBT 5$\times$:} $\text{maxDepth} \in \{3, 5\} \times \text{maxIter} \in \{20, 50\} \times \text{lr} \in \{0.05, 0.1\}$ (32 histogram bins; 8 configs). Spark MLlib runs directly from Parquet with 16 partitions and \path{maxMemoryInMB=64}.
+    \item \textbf{Exploratory Reference Tree Baselines:} Earlier fixed configurations retained for transparency: scikit-learn multi-output RF (1$\times$100 trees, depth 12), single-threaded exact \texttt{Gradient\-Boosting\-Regressor} (5$\times$50, depth 5), and Spark MLlib GBT (5$\times$50, depth 5, 32 partitions).
+    \item \textbf{Deep Sequence Replications (PyTorch, Apple Silicon MPS):} Matching Andrade et al.\ \cite{andrade2023}: single 120-unit hidden layer for MLP (43,925 params), SimpleRNN (15,605 params), and LSTM (60,605 params), trained with Adam ($\text{lr}=10^{-3}$), MSE loss, batch size 512, up to 128 epochs, \texttt{ReduceLROnPlateau} (factor 0.2, patience 15), and early stopping (patience 30) on the identical 132/33 block split with inner-train-only scaling.
+\end{enumerate}
+
+\section{Experimental Results}
+
+\subsection{PySpark vs.\ Pandas Preprocessing Parity}
+Table~\ref{tab:parity} summarizes our automated verification (\path{tests/test_pyspark_pandas_parity.py}) comparing the PySpark Parquet partitions against the saved Pandas/NumPy arrays. Every stage count matches identically, temporal isolation holds with zero overlap, and numerical discrepancies across all $49{,}393 \times 360$ training features, $17{,}402 \times 360$ test features, and $17{,}402 \times 5$ test targets lie at float32 precision ($\le 2.61 \times 10^{-7}$ scaled; exactly $0.0000$~W on test targets).
+
+\begin{table}[!t]
+\centering
+\caption{PySpark vs.\ Pandas Preprocessing Parity Audit}
+\label{tab:parity}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+\textbf{Verification Criterion} & \textbf{Pandas/NumPy} & \textbf{PySpark (Parquet)} \\
+\midrule
+Raw / clean daylight rows & 949,980 / 108,607 & 949,980 / 108,607 \\
+Timestamp parse nulls & 0 & 0 \\
+Valid blocks (train+val / test) & 207 (165 / 42) & 207 (165 / 42) \\
+Train+val / test windows & 49,393 / 17,402 & 49,393 / 17,402 \\
+Obs.-boundary gap (origin gap) & 13.88~h (15.95~h) & 13.88~h (15.95~h) \\
+Max $|\Delta X_{\text{train}}|$ / $|\Delta X_{\text{test}}|$ & \multicolumn{2}{r}{$2.61 \times 10^{-7}$ / $1.60 \times 10^{-7}$} \\
+Max $|\Delta y_{\text{test}}|$ (Watts) & \multicolumn{2}{r}{$0.0000$~W} \\
+End-to-end ETL time (fastest) & 2.60~s (.npy) & 17.75~s (\texttt{local[8]}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Block-Validated Hyperparameter Optimization (PySpark vs.\ scikit-learn)}
+Table~\ref{tab:tuning} summarizes the 12-configuration chronological validation search (38,099 inner-train / 11,294 validation windows) and subsequent 165-block refit evaluation for both frameworks, reporting validation tuning durations (\texttt{Tune}) separately from final 165-block refit durations (\texttt{Refit}). Validation RMSE values (~3,262--3,456~W) exceed winter test RMSE (~1,948--2,049~W); direct inspection of target distributions shows that the 33 validation blocks (November 25, 2022 to December 17, 2023) exhibit higher output magnitude and dispersion ($\text{mean} = 9{,}294.18$~W, $\text{SD} = 7{,}514.81$~W) than the five-week winter test set ($\text{mean} = 8{,}645.05$~W, $\text{SD} = 6{,}951.89$~W).
+
+\begin{table*}[t]
+\centering
+\caption{Chronological Block-Separated Hyperparameter Optimization Summary (132 Train / 33 Val Blocks) and 165-Block Refit Results}
+\label{tab:tuning}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}Xrrrrrr@{}}
+\toprule
+\textbf{Framework} & \textbf{Family} & \textbf{Validation-Selected Config} & \textbf{Grid} & \textbf{Val RMSE} & \textbf{Tune (s)} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Refit (s)} \\
+\midrule
+scikit-learn & RF 5$\times$ & 100 trees, depth 10, $1/3$ feat & 4 & 3,282.13~W & 208.32 & 1,093.07~W & \textbf{1,947.82~W} & 116.61 \\
+Spark MLlib (16p) & RF 5$\times$ & 100 trees, depth 10, $1/3$ feat & 4 & 3,287.21~W & 787.26 & 1,110.32~W & 1,959.60~W & 524.28 \\
+scikit-learn & HistGBT 5$\times$ & depth 5, 50 iter, lr 0.1, 32 bins & 8 & \textbf{3,261.90~W} & \textbf{33.31} & 1,100.02~W & 1,950.29~W & \textbf{8.13} \\
+Spark MLlib (16p) & GBT 5$\times$ & depth 3, 50 iter, lr 0.1, 32 bins & 8 & 3,347.31~W & 394.22 & 1,216.16~W & 2,049.32~W & 58.71 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Three concrete insights emerge from validation tuning:
+\begin{itemize}
+    \item \textbf{Consistent RF Selection and Accuracy Parity:} Both frameworks independently selected 100 trees and depth 10 over shallower or smaller candidates (e.g., depth 6 scored 3,331.39~W in scikit-learn and 3,342.01~W in Spark MLlib). Spark MLlib RF matched scikit-learn RF within 0.15\% on validation RMSE (3,287.21 vs.\ 3,282.13~W) and 0.60\% on refit test RMSE (1,959.60 vs.\ 1,947.82~W).
+    \item \textbf{Validation-Based Model Capacity Selection in Spark MLlib GBT:} On the 33 validation blocks, Spark MLlib GBT achieved its best RMSE at depth 3, 50 iterations, and lr 0.1 (3,347.31~W in 49.38~s), outperforming depth 5, 50 iterations, and lr 0.1 (3,426.00~W in 80.68~s) by 78.7~W. Refitting depth 3 trained in 58.71~s ($2.6\times$ faster than exploratory depth 5) and improved $t+1$ test RMSE (1,485.01 vs.\ 1,496.02~W), while trailing exploratory depth 5 slightly on longer horizons $t+4/t+5$ (2,049.32 vs.\ 2,038.97~W average RMSE), illustrating genuine seasonal shift under strict out-of-sample selection.
+    \item \textbf{End-to-End Tuning vs.\ Refit Cost and Implementation Differences:} Across the identical 12-configuration search grid, scikit-learn completed validation tuning in 241.63~s (208.32~s RF + 33.31~s HistGBT) versus 1,181.48~s in Spark MLlib (787.26~s RF + 394.22~s GBT)---a $4.9\times$ overall tuning speedup on this workstation workload, kept distinct from single-model refit times in Table~\ref{tab:tuning}. While the two 5$\times$ Random Forest implementations share closely matched formulations (100 trees, depth 10, $1/3$ feature subset), Spark MLlib \texttt{GBTRegressor} and scikit-learn \texttt{Hist\-Gradient\-Boosting\-Regressor} use different underlying histogram-construction and tree-building implementations despite matched grid parameter names; thus, the GBT comparison reflects combined framework and algorithmic-implementation differences rather than Spark scheduling overhead alone.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Independently Audited Master Benchmark across All 11 Models on the Orlando Test Set (17,402 Windows; Mean over $t+1$ to $t+5$)}
+\label{tab:master}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Protocol} & \textbf{Framework} & \textbf{Key Configuration} & \textbf{Hardware} & \textbf{MAE (W)} & \textbf{RMSE (W)} & \textbf{RMSE $t{+}5$} & \textbf{Train (s)$^\dagger$} \\
+\midrule
+Persistence & Reference & Reference & $\hat{P}_{t+k}=P_t$ & CPU & \textbf{1,016.41} & 2,117.66 & 2,539.28 & --- \\
+RF 5$\times$ Tuned & Val-Selected & scikit-learn & 5$\times$100 trees, depth 10, $1/3$ & CPU (\texttt{n\_jobs=-1}) & 1,093.07 & \textbf{1,947.82} & \textbf{2,294.24} & 116.61 \\
+RF 5$\times$ Tuned & Val-Selected & Spark MLlib & 5$\times$100 trees, depth 10, $1/3$, 16p & CPU (\texttt{local[*]}) & 1,110.32 & 1,959.60 & 2,306.56 & 524.28 \\
+HistGBT 5$\times$ Tuned & Val-Selected & scikit-learn & 5$\times$50 iter, depth 5, lr 0.1, 32b & CPU (OpenMP) & 1,100.02 & 1,950.29 & 2,300.78 & \textbf{8.13} \\
+GBT 5$\times$ Tuned & Val-Selected & Spark MLlib & 5$\times$50 iter, depth 3, lr 0.1, 16p & CPU (\texttt{local[*]}) & 1,216.16 & 2,049.32 & 2,440.40 & 58.71 \\
+RF Multi-Output & Exploratory & scikit-learn & 1$\times$100 trees, depth 12 & CPU (\texttt{n\_jobs=-1}) & 1,071.97 & 1,958.94 & 2,311.62 & 84.52 \\
+GBT Exact & Exploratory & scikit-learn & 5$\times$50 iter, depth 5, exact & CPU (1-thread) & 1,106.02 & 1,951.86 & 2,302.27 & 1,221.46 \\
+GBT (depth 5) & Exploratory & Spark MLlib & 5$\times$50 iter, depth 5, lr 0.1, 32p & CPU (\texttt{local[*]}) & 1,162.37 & 2,038.97 & 2,394.04 & 150.69 \\
+MLP & Block-Val & PyTorch & 120 units (43,925 params) & Apple MPS & 1,324.05 & 2,062.05 & 2,461.78 & 13.89 \\
+SimpleRNN & Block-Val & PyTorch & 120 units (15,605 params) & Apple MPS & 1,201.85 & 2,029.75 & 2,416.76 & 98.33 \\
+LSTM & Block-Val & PyTorch & 120 units (60,605 params) & Apple MPS & 1,171.09 & 2,034.69 & 2,434.53 & 310.35 \\
+\bottomrule
+\multicolumn{9}{@{}p{\textwidth}@{}}{{\scriptsize $^\dagger$Single-run training/refit durations across CPU and Apple Silicon MPS backends; times are directly measured and not hardware-normalized.}}
+\end{tabularx}
+\end{table*}
+
+\subsection{Forecasting Accuracy Across All Model Families}
+Table~\ref{tab:master} reports the independently audited test metrics recomputed directly from all eleven saved $17{,}402 \times 5$ prediction matrices (\path{src/evaluation/audit_all_models.py}), and Fig.~\ref{fig:horizon} plots horizon progression from $t+1$ to $t+5$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_horizon_error_comparison.png}
+\caption{Per-Horizon Test Error Progression ($t+1$ to $t+5$) across Representative Models from All Four Families on the Orlando Floating PV Test Set: (a) Mean Absolute Error (MAE) and (b) Root Mean Square Error (RMSE), plotted from the independently audited per-horizon metrics export.}
+\label{fig:horizon}
+\end{figure*}
+
+All four scikit-learn tree models (1,947.82--1,958.94~W RMSE; 1,071.97--1,106.02~W MAE) and Spark MLlib RF (1,959.60~W RMSE; 1,110.32~W MAE) outperform MLP (2,062.05~W), SimpleRNN (2,029.75~W), and LSTM (2,034.69~W) on both MAE and RMSE. Spark MLlib GBT (2,049.32~W tuned; 2,038.97~W exploratory) outperforms MLP on both metrics while trailing SimpleRNN and LSTM slightly on RMSE. Among the PyTorch replications of Andrade et al., per-epoch cost scales steeply with recurrence (0.19~s/epoch for MLP vs.\ 1.43~s/epoch for SimpleRNN and 3.13~s/epoch for LSTM; total 13.89~s vs.\ 98.33~s vs.\ 310.35~s), while LSTM achieves virtually identical RMSE to SimpleRNN (2,034.69 vs.\ 2,029.75~W), echoing Andrade et al.'s finding that recurrent gating imposes high training cost without reliable RMSE improvements.
+
+\subsection{Regime-Stratified Analysis: Explaining MAE vs.\ RMSE}
+Every trained model improves RMSE over persistence (up to $-8.0\%$ for tuned RF 5$\times$), yet persistence retains the lowest aggregate MAE (1,016.41~W). Partitioning the 17,402 test windows at the median 5-minute power swing ($\max_k |P_{t+k}-P_t| = 707.00$~W) into steady ($n=8{,}710$) and transient ramp ($n=8{,}692$) regimes explains this divergence cleanly (Table~\ref{tab:regime}).
+
+\begin{table}[!t]
+\centering
+\caption{Regime-Stratified Error Breakdown (Median 5-Min Ramp = 707.0~W)}
+\label{tab:regime}
+\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Steady ($n=8{,}710$)}} & \multicolumn{2}{c}{\textbf{Transient ($n=8{,}692$)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} \\
+\midrule
+Persistence & \textbf{178.78} & \textbf{231.83} & 1,855.78 & 2,987.31 \\
+RF 5$\times$ Tuned (sklearn) & 372.30 & 563.10 & \textbf{1,815.34} & \textbf{2,696.58} \\
+HistGBT Tuned (sklearn) & 385.36 & 531.50 & 1,816.15 & 2,707.13 \\
+RF 5$\times$ Tuned (Spark) & 397.00 & 594.39 & 1,825.13 & 2,707.15 \\
+GBT 5$\times$ Tuned (Spark) & 504.48 & 700.98 & 1,929.31 & 2,812.90 \\
+SimpleRNN (PyTorch) & 512.25 & 733.18 & 1,892.89 & 2,773.74 \\
+LSTM (PyTorch) & 418.87 & 614.07 & 1,924.86 & 2,810.40 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+During steady periods, persistence achieves 178.78~W MAE while MSE-trained learners hedge toward the conditional mean (372--512~W). During transient cloud ramps ($>707$~W), scikit-learn RF 5$\times$, HistGBT, and Spark MLlib RF beat persistence on \emph{both} metrics, cutting transient RMSE by 9.4\%--9.7\% ($-280$ to $-291$~W) and lowering transient MAE by 31--40~W.
+
+\subsection{Runtime, Core Scaling, and Data-Size Scalability Analysis}
+Fig.~\ref{fig:pareto} summarizes accuracy versus single-run training time across frameworks. Notably, tuning Spark's partition count from 32 to 16 reduced Spark MLlib RF refit time by 29\% (737.52~s to 524.28~s) with identical accuracy (1,959.60 vs.\ 1,959.58~W). Earlier local Spark runs with \path{maxMemoryInMB=256}--\texttt{1024} triggered JVM \texttt{OutOfMemoryError} in \path{RandomForest.findBestSplits} because all 10 \texttt{local[*]} threads share one 8~GB heap; setting \path{maxMemoryInMB=64} resolved heap pressure cleanly across all horizons.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_accuracy_vs_runtime_pareto.png}
+\caption{Test Average RMSE vs.\ Single-Run Training/Refit Time (Log Scale) across Frameworks. Marker shapes indicate execution backends (CPU vs.\ Apple Silicon MPS); runtimes are not hardware-normalized.}
+\label{fig:pareto}
+\end{figure}
+
+To evaluate parallel scalability systematically, we report standard strong-scaling speedup $S(p) = T_1 / T_p$, parallel efficiency $E(p) = S(p)/p$, and throughput across two controlled experiments:
+
+\textbf{1) Fixed-Partition Core Scaling (\texttt{local[1, 2, 4, 8]}, 16 Partitions):} Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} isolate CPU core count while holding partitions constant at 16 in fresh JVM processes. Spark achieves deterministic accuracy (\texttt{RMSE\_t1} = 1,446.37~W identically across all four core counts) and monotonic speedups up to $2.24\times$ for ETL (17.75~s at 8 cores vs.\ 39.76~s at 1 core) and $2.65\times$ for MLlib RF (25.00~s vs.\ 66.36~s). The declining parallel efficiency (from 86.5\% at 2 cores to 33.1\% at 8 cores) is consistent with fixed scheduling, coordination, and shared-resource overheads in local mode, although individual JVM subsystems were not separately profiled.
+
+\begin{table}[!t]
+\centering
+\caption{Controlled Local Spark Core Scaling (Fixed 16 Partitions)}
+\label{tab:scaling}
+\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{ETL Pipeline}} & \multicolumn{3}{c}{\textbf{MLlib RF ($t{+}1$, 50t, d=8)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+\textbf{Configuration} & \textbf{Time (s)} & \textbf{Spdup} & \textbf{Fit (s)} & \textbf{Spdup} & \textbf{Eff (\%)} \\
+\midrule
+Pandas/NumPy (.npy) & 2.60 & --- & --- & --- & --- \\
+Spark \texttt{local[1]} & 39.76 & 1.00$\times$ & 66.36 & 1.00$\times$ & 100.0 \\
+Spark \texttt{local[2]} & 23.59 & 1.69$\times$ & 38.27 & 1.73$\times$ & 86.5 \\
+Spark \texttt{local[4]} & 21.90 & 1.82$\times$ & 27.24 & 2.44$\times$ & 61.0 \\
+Spark \texttt{local[8]} & 17.75 & 2.24$\times$ & 25.00 & 2.65$\times$ & 33.1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig4_spark_local_scaling.png}
+\caption{Controlled Local Spark Core Scaling with Fixed 16 Partitions: (a) End-to-End Preprocessing ETL Stage Breakdown vs.\ Single-Process Pandas/NumPy (.npy); (b) Spark MLlib Random Forest Strong Scaling ($t+1$, 50 Trees, Depth 8, Identical \texttt{RMSE\_t1} = 1,446.37~W Across All Core Counts).}
+\label{fig:scaling}
+\end{figure*}
+
+\textbf{2) Chronological Real-Data Size Scaling (25\%--100\%):} To observe how runtime scales with data volume without synthetic duplication, Fig.~\ref{fig:size_scaling} evaluates chronological workload fractions at matched 4-core parallelism (\texttt{local[4]}, 16 partitions vs.\ \texttt{n\_jobs=4}). For ETL (Fig.~\ref{fig:size_scaling}a), the first 25\%, 50\%, 75\%, and 100\% of raw chronological CSV rows are ingested (noting that a raw-row prefix may truncate a block at the slice boundary): across a $4\times$ increase in raw rows (237k to 950k), Pandas ETL grows $3.78\times$ (0.65~s to 2.46~s), whereas PySpark ETL grows $1.20\times$ (21.77~s to 26.17~s; throughput rises from 10,909 to 36,300 raw rows/s). For RF training (Fig.~\ref{fig:size_scaling}b), exact chronological prefixes of complete contiguous training blocks (41, 82, 124, and 165 blocks; 12,824 to 49,393 windows) are used; an automated equivalence check (\path{tests/test_size_scaling_equivalence.py}) confirmed identical windows between Spark Parquet and scikit-learn NumPy slices at all four boundaries ($\max |\Delta X| \le 2.61 \times 10^{-7}$, $\max |\Delta y_{t+1}| \le 1.95 \times 10^{-3}$~W). Across this $3.85\times$ window increase, scikit-learn RF runtime grows $5.04\times$ (5.35~s to 26.95~s), whereas Spark MLlib RF grows $1.55\times$ (19.45~s to 30.17~s; throughput rises from 659 to 1,637 windows/s), narrowing the Spark-to-scikit-learn ratio from $3.64\times$ at 25\% data to $1.12\times$ at 100\% within the observed single-machine range.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig5_data_size_scaling.png}
+\caption{Chronological Real-Data Size Scaling (25\%, 50\%, 75\%, 100\% of Orlando Telemetry): (a) Preprocessing ETL Runtime on Raw Chronological Row Prefixes (Pandas/NumPy vs.\ PySpark \texttt{local[4]}, 16 Partitions); (b) Random Forest Training Runtime on Verified Equivalent Complete-Block Prefixes at Matched 4 Cores ($t+1$, 50 Trees, Depth 8), Showing $1.55\times$ Runtime Growth in Spark MLlib vs.\ $5.04\times$ in scikit-learn within the Measured Range.}
+\label{fig:size_scaling}
+\end{figure*}
+
+\section{Discussion and Limitations}
+This study directly addresses our research question with verified systems measurements. Finding that Pandas and scikit-learn outperform local Spark in absolute wall-clock time on 49,393 windows (~71~MB) is not a failure of Spark---it demonstrates the computational trade-offs between single-process native execution and local Spark processing under the evaluated workload. Within the measured data-size range, Spark's relative runtime disadvantage narrowed substantially as workload size grew: from $3.64\times$ slower at 12.8k windows to $1.12\times$ slower at 49.4k windows for matched 4-core RF training. Determining whether and at what workload scale a runtime crossover occurs depends on hardware, partitioning, algorithm, and cluster topology, and requires larger-scale multi-node benchmarking beyond a single workstation.
+
+Several limitations bound our conclusions: (i) the held-out test set covers five winter weeks (December 18, 2023 to January 25, 2024), leaving summer convective cloud regimes untested; (ii) 11.4\% raw-to-clean retention reflects severe sensor dropouts; (iii) training times represent single deterministic runs across CPU and Apple Silicon MPS backends without multi-seed confidence intervals; and (iv) all Spark experiments ran in local mode on one 10-core machine rather than a multi-node cluster, so network shuffle overhead is not measured.
+
+\section{Conclusion}
+We presented an end-to-end, parity-audited evaluation of Apache Spark/PySpark, single-node scikit-learn tree ensembles, and block-validated PyTorch replications of Andrade et al.'s MLP, SimpleRNN, and LSTM architectures for five-minute-ahead floating PV forecasting. Our day-partitioned, single-projection PySpark pipeline reproduces the Pandas reference pipeline to float32 precision ($\max |\Delta X| \le 2.61\times 10^{-7}$, $\max |\Delta y_{\text{test}}| = 0.0000$~W) and feeds Spark MLlib directly from Parquet. Strict chronological 132/33/42 block-separated hyperparameter tuning using \texttt{ParamGridBuilder} confirmed that scikit-learn RF 5$\times$ (1,947.82~W RMSE), HistGBT (1,950.29~W RMSE in 8.13~s refit), and Spark MLlib RF (1,959.60~W RMSE) all outperform MLP, SimpleRNN, and LSTM on both MAE and RMSE while reducing transient cloud-ramp RMSE by up to 9.7\% over persistence. Finally, controlled fixed-16-partition local core scaling ($2.24\times$ ETL and $2.65\times$ RF speedups) and chronological real-data size scaling ($1.55\times$ Spark vs.\ $5.04\times$ scikit-learn RF growth across 25\%--100\% of blocks) characterize the computational trade-offs between single-process and local Spark execution under the evaluated workload.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

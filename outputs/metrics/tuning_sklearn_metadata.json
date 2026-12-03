@@ -1,0 +1,66 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 10,
+  "split_meta": {
+    "inner_train_blocks": 132,
+    "val_blocks": 33,
+    "test_blocks": 42,
+    "inner_train_windows": 38099,
+    "val_windows": 11294,
+    "test_windows": 17402,
+    "inner_val_obs_gap_hours": 13.82,
+    "val_test_obs_gap_hours": 13.88
+  },
+  "selected_configs": {
+    "RF 5x": {
+      "config_key": "sklearn_rf|trees=100|depth=10",
+      "params": {
+        "n_estimators": 100,
+        "max_depth": 10
+      },
+      "val_avg_rmse_w": 3282.13,
+      "val_avg_mae_w": 1921.96
+    },
+    "HistGBT 5x": {
+      "config_key": "sklearn_hgb|depth=5|iter=50|lr=0.1",
+      "params": {
+        "max_depth": 5,
+        "max_iter": 50,
+        "learning_rate": 0.1
+      },
+      "val_avg_rmse_w": 3261.9,
+      "val_avg_mae_w": 1883.56
+    }
+  },
+  "refit_results": [
+    {
+      "Model": "RF 5x Tuned (scikit-learn)",
+      "Framework": "scikit-learn",
+      "Selected_Params": "{\"n_estimators\": 100, \"max_depth\": 10}",
+      "Val_Avg_RMSE_W": 3282.13,
+      "Test_Avg_MAE_W": 1093.07,
+      "Test_Avg_RMSE_W": 1947.82,
+      "Test_MAE_Pct_Cap": 3.96,
+      "Test_RMSE_Pct_Cap": 7.06,
+      "Test_RMSE_t1": 1421.12,
+      "Test_RMSE_t5": 2294.24,
+      "Refit_Train_Time_Sec": 116.61,
+      "Test_Infer_Sec": 0.136
+    },
+    {
+      "Model": "HistGBT 5x Tuned (scikit-learn)",
+      "Framework": "scikit-learn",
+      "Selected_Params": "{\"max_depth\": 5, \"max_iter\": 50, \"learning_rate\": 0.1}",
+      "Val_Avg_RMSE_W": 3261.9,
+      "Test_Avg_MAE_W": 1100.02,
+      "Test_Avg_RMSE_W": 1950.29,
+      "Test_MAE_Pct_Cap": 3.99,
+      "Test_RMSE_Pct_Cap": 7.07,
+      "Test_RMSE_t1": 1430.72,
+      "Test_RMSE_t5": 2300.78,
+      "Refit_Train_Time_Sec": 8.13,
+      "Test_Infer_Sec": 0.093
+    }
+  ],
+  "total_tuning_fit_sec": 241.63
+}

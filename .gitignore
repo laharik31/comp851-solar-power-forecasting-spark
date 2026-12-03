@@ -1,0 +1,33 @@
+# macOS & Office temporary lock files
+.DS_Store
+~$*
+
+# Python bytecode & environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Large raw & intermediate datasets (download FPV_Orlando_FL_data.csv from OEDI submission 6179)
+data/raw/*.csv
+data/raw/*.xlsx
+data/processed/
+data/processed_orlando/*
+!data/processed_orlando/y_test_raw_watts.npy
+data/processed_orlando_parquet/
+data/sample/
+
+# Large trained model binaries (regenerable via src/models/*.py)
+outputs/models/
+outputs/retired_figures/
+
+# Third-party reference papers/repo, draft docs, & unpacked Overleaf duplicate folders
+reference/
+docs/*
+!docs/Project proposal.pdf
+midterm_report_overleaf/
+final_report_overleaf/
+midterm_report_overleaf.zip
+report/Midterm Report.tex

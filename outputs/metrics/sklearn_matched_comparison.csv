@@ -1,0 +1,3 @@
+Model,Framework,Avg_MAE_Watts,Avg_RMSE_Watts,MAE_Percent_Capacity,RMSE_Percent_Capacity,MAE_t1,MAE_t5,RMSE_t1,RMSE_t5,Total_Train_Time_Sec,Total_Eval_Time_Sec,Inference_Latency_ms_per_sample
+RF 5x Single-Output (scikit-learn),scikit-learn,1093.07,1947.81,3.96,7.06,681.54,1390.66,1421.12,2294.24,121.16,0.144,0.0083
+HistGBT (scikit-learn),scikit-learn,1100.01,1950.29,3.99,7.07,704.24,1398.25,1430.71,2300.78,7.77,0.091,0.0052

@@ -1,0 +1,54 @@
+{
+  "spark_version": "4.2.0",
+  "master": "local[*]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 10,
+  "parquet_dir": "/Users/laharikari31/Fall 2026/851 - Big Data Analytics/Project/data/processed_orlando_parquet",
+  "n_train": 49393,
+  "n_test": 17402,
+  "parquet_load_cache_sec": 3.109,
+  "models": {
+    "rf": {
+      "hyperparameters": {
+        "num_models": 5,
+        "numTrees": 100,
+        "maxDepth": 10,
+        "featureSubsetStrategy": "onethird",
+        "maxBins": 32,
+        "maxMemoryInMB": 64
+      },
+      "fit_times_per_horizon_sec": [
+        151.413,
+        151.999,
+        144.607,
+        146.296,
+        143.205
+      ],
+      "total_fit_sec": 737.521,
+      "total_eval_sec": 4.058,
+      "avg_mae_watts": 1109.47,
+      "avg_rmse_watts": 1959.58
+    },
+    "gbt": {
+      "hyperparameters": {
+        "num_models": 5,
+        "maxIter": 50,
+        "maxDepth": 5,
+        "stepSize": 0.1,
+        "maxBins": 32,
+        "maxMemoryInMB": 64
+      },
+      "fit_times_per_horizon_sec": [
+        29.004,
+        29.647,
+        29.97,
+        31.173,
+        30.894
+      ],
+      "total_fit_sec": 150.688,
+      "total_eval_sec": 1.726,
+      "avg_mae_watts": 1162.37,
+      "avg_rmse_watts": 2038.97
+    }
+  }
+}

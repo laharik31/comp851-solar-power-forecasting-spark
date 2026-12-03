@@ -1,0 +1,23 @@
+Model,Protocol,Regime,Samples,Median_Ramp_Threshold_W,Avg_MAE_W,Avg_RMSE_W
+Persistence,Reference,Steady (<= median ramp),8710,707.0,178.78,231.83
+Persistence,Reference,Transient (> median ramp),8692,707.0,1855.78,2987.31
+RF 5x Tuned (scikit-learn),Validation-Selected,Steady (<= median ramp),8710,707.0,372.3,563.1
+RF 5x Tuned (scikit-learn),Validation-Selected,Transient (> median ramp),8692,707.0,1815.34,2696.58
+RF 5x Tuned (Spark MLlib),Validation-Selected,Steady (<= median ramp),8710,707.0,393.51,591.33
+RF 5x Tuned (Spark MLlib),Validation-Selected,Transient (> median ramp),8692,707.0,1828.62,2708.15
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,Steady (<= median ramp),8710,707.0,385.36,531.5
+HistGBT 5x Tuned (scikit-learn),Validation-Selected,Transient (> median ramp),8692,707.0,1816.15,2707.13
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Steady (<= median ramp),8710,707.0,515.39,701.1
+GBT 5x Tuned (Spark MLlib),Validation-Selected,Transient (> median ramp),8692,707.0,1918.39,2813.09
+RF Multi-Output (scikit-learn),Exploratory,Steady (<= median ramp),8710,707.0,335.26,535.16
+RF Multi-Output (scikit-learn),Exploratory,Transient (> median ramp),8692,707.0,1810.2,2718.47
+GBT Exact (scikit-learn),Exploratory,Steady (<= median ramp),8710,707.0,403.29,563.34
+GBT Exact (scikit-learn),Exploratory,Transient (> median ramp),8692,707.0,1810.21,2702.6
+GBT (Spark MLlib),Exploratory,Steady (<= median ramp),8710,707.0,436.02,671.8
+GBT (Spark MLlib),Exploratory,Transient (> median ramp),8692,707.0,1890.23,2805.19
+MLP (PyTorch),Block-Validated,Steady (<= median ramp),8710,707.0,709.26,908.36
+MLP (PyTorch),Block-Validated,Transient (> median ramp),8692,707.0,1940.12,2771.86
+SimpleRNN (PyTorch),Block-Validated,Steady (<= median ramp),8710,707.0,512.25,733.18
+SimpleRNN (PyTorch),Block-Validated,Transient (> median ramp),8692,707.0,1892.89,2773.74
+LSTM (PyTorch),Block-Validated,Steady (<= median ramp),8710,707.0,418.87,614.07
+LSTM (PyTorch),Block-Validated,Transient (> median ramp),8692,707.0,1924.86,2810.4

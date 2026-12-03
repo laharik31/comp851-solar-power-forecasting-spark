@@ -1,0 +1,11 @@
+Model,Horizon,MAE_W,RMSE_W,Fit_Time_Sec
+Random Forest (Spark MLlib),t+1,716.94,1442.01,151.413
+Random Forest (Spark MLlib),t+2,990.91,1836.85,151.999
+Random Forest (Spark MLlib),t+3,1151.34,2032.59,144.607
+Random Forest (Spark MLlib),t+4,1293.07,2184.76,146.296
+Random Forest (Spark MLlib),t+5,1395.11,2301.7,143.205
+GBT (Spark MLlib),t+1,758.43,1496.02,29.004
+GBT (Spark MLlib),t+2,1047.14,1909.31,29.647
+GBT (Spark MLlib),t+3,1221.2,2129.33,29.97
+GBT (Spark MLlib),t+4,1350.74,2266.13,31.173
+GBT (Spark MLlib),t+5,1434.36,2394.04,30.894

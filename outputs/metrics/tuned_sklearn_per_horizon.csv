@@ -1,0 +1,11 @@
+Model,Framework,Horizon,MAE_W,RMSE_W
+RF 5x Tuned (scikit-learn),scikit-learn,t+1,681.54,1421.12
+RF 5x Tuned (scikit-learn),scikit-learn,t+2,970.84,1823.85
+RF 5x Tuned (scikit-learn),scikit-learn,t+3,1146.08,2028.45
+RF 5x Tuned (scikit-learn),scikit-learn,t+4,1276.23,2171.41
+RF 5x Tuned (scikit-learn),scikit-learn,t+5,1390.66,2294.24
+HistGBT 5x Tuned (scikit-learn),scikit-learn,t+1,704.24,1430.72
+HistGBT 5x Tuned (scikit-learn),scikit-learn,t+2,976.35,1826.12
+HistGBT 5x Tuned (scikit-learn),scikit-learn,t+3,1144.74,2028.25
+HistGBT 5x Tuned (scikit-learn),scikit-learn,t+4,1276.5,2165.59
+HistGBT 5x Tuned (scikit-learn),scikit-learn,t+5,1398.26,2300.78

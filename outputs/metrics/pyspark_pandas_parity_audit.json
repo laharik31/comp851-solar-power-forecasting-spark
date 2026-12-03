@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "spark_version": "4.2.0",
+  "total_raw_rows": 949980,
+  "null_timestamp_rows": 0,
+  "clean_daylight_rows": 108607,
+  "valid_blocks": 207,
+  "train_blocks": 165,
+  "test_blocks": 42,
+  "train_windows": 49393,
+  "test_windows": 17402,
+  "observation_boundary_gap_hours": 13.88,
+  "forecast_origin_gap_hours": 15.95,
+  "timestamp_overlap_count": 0,
+  "max_abs_diff_X_train_scaled": 2.609028936229052e-07,
+  "max_abs_diff_X_test_scaled": 1.6035982730588927e-07,
+  "max_abs_diff_y_train_watts": 0.001953125,
+  "max_abs_diff_y_test_watts": 0.0,
+  "pyspark_preprocessing_timings_sec": {
+    "ingest_sec": 1.99,
+    "clean_sec": 2.222,
+    "blocks_sec": 0.675,
+    "feature_scale_sec": 12.801,
+    "write_sec": 2.835,
+    "total_sec": 20.524
+  }
+}

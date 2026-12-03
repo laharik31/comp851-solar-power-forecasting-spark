@@ -1,0 +1,5 @@
+cores,partitions,numTrees,maxDepth,featureSubsetStrategy,load_cache_sec,fit_sec,eval_sec,mae_t1_watts,rmse_t1_watts,speedup_vs_1core,parallel_efficiency_pct
+1,16,50,8,onethird,3.261,66.363,0.481,742.11,1446.37,1.0,100.0
+2,16,50,8,onethird,2.598,38.268,0.385,742.11,1446.37,1.73,86.5
+4,16,50,8,onethird,2.574,27.239,0.422,742.11,1446.37,2.44,61.0
+8,16,50,8,onethird,2.498,25.005,0.413,742.11,1446.37,2.65,33.1

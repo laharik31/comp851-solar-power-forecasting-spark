@@ -1,0 +1,6 @@
+Engine,Cores,Partitions,Output_Format,Total_Sec,Ingest_Clean_Sec,Feature_Scale_Sec,Write_Sec,Speedup_vs_1Core
+Pandas + NumPy (single process),1,1,NumPy (.npy),2.597,1.994,0.573,0.029,1.0
+PySpark local[1],1,16,Parquet + Vector,39.758,4.381,31.189,4.187,1.0
+PySpark local[2],2,16,Parquet + Vector,23.586,3.399,17.466,2.721,1.69
+PySpark local[4],4,16,Parquet + Vector,21.898,3.799,15.338,2.761,1.82
+PySpark local[8],8,16,Parquet + Vector,17.753,3.568,12.052,2.133,2.24

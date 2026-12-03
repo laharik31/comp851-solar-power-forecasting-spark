@@ -1,0 +1,128 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 10,
+  "pandas_etl": {
+    "engine": "Pandas + NumPy",
+    "cores": 1,
+    "ingest_clean_sec": 1.994,
+    "blocks_window_sec": 0.541,
+    "scale_sec": 0.032,
+    "write_sec": 0.029,
+    "total_sec": 2.597
+  },
+  "etl_scaling": [
+    {
+      "Engine": "Pandas + NumPy (single process)",
+      "Cores": 1,
+      "Partitions": 1,
+      "Output_Format": "NumPy (.npy)",
+      "Total_Sec": 2.597,
+      "Ingest_Clean_Sec": 1.994,
+      "Feature_Scale_Sec": 0.573,
+      "Write_Sec": 0.029,
+      "Speedup_vs_1Core": 1.0
+    },
+    {
+      "Engine": "PySpark local[1]",
+      "Cores": 1,
+      "Partitions": 16,
+      "Output_Format": "Parquet + Vector",
+      "Total_Sec": 39.758,
+      "Ingest_Clean_Sec": 4.381,
+      "Feature_Scale_Sec": 31.189,
+      "Write_Sec": 4.187,
+      "Speedup_vs_1Core": 1.0
+    },
+    {
+      "Engine": "PySpark local[2]",
+      "Cores": 2,
+      "Partitions": 16,
+      "Output_Format": "Parquet + Vector",
+      "Total_Sec": 23.586,
+      "Ingest_Clean_Sec": 3.399,
+      "Feature_Scale_Sec": 17.466,
+      "Write_Sec": 2.721,
+      "Speedup_vs_1Core": 1.69
+    },
+    {
+      "Engine": "PySpark local[4]",
+      "Cores": 4,
+      "Partitions": 16,
+      "Output_Format": "Parquet + Vector",
+      "Total_Sec": 21.898,
+      "Ingest_Clean_Sec": 3.799,
+      "Feature_Scale_Sec": 15.338,
+      "Write_Sec": 2.761,
+      "Speedup_vs_1Core": 1.82
+    },
+    {
+      "Engine": "PySpark local[8]",
+      "Cores": 8,
+      "Partitions": 16,
+      "Output_Format": "Parquet + Vector",
+      "Total_Sec": 17.753,
+      "Ingest_Clean_Sec": 3.568,
+      "Feature_Scale_Sec": 12.052,
+      "Write_Sec": 2.133,
+      "Speedup_vs_1Core": 2.24
+    }
+  ],
+  "mllib_core_scaling": [
+    {
+      "cores": 1,
+      "partitions": 16,
+      "numTrees": 50,
+      "maxDepth": 8,
+      "featureSubsetStrategy": "onethird",
+      "load_cache_sec": 3.261,
+      "fit_sec": 66.363,
+      "eval_sec": 0.481,
+      "mae_t1_watts": 742.11,
+      "rmse_t1_watts": 1446.37,
+      "speedup_vs_1core": 1.0,
+      "parallel_efficiency_pct": 100.0
+    },
+    {
+      "cores": 2,
+      "partitions": 16,
+      "numTrees": 50,
+      "maxDepth": 8,
+      "featureSubsetStrategy": "onethird",
+      "load_cache_sec": 2.598,
+      "fit_sec": 38.268,
+      "eval_sec": 0.385,
+      "mae_t1_watts": 742.11,
+      "rmse_t1_watts": 1446.37,
+      "speedup_vs_1core": 1.73,
+      "parallel_efficiency_pct": 86.5
+    },
+    {
+      "cores": 4,
+      "partitions": 16,
+      "numTrees": 50,
+      "maxDepth": 8,
+      "featureSubsetStrategy": "onethird",
+      "load_cache_sec": 2.574,
+      "fit_sec": 27.239,
+      "eval_sec": 0.422,
+      "mae_t1_watts": 742.11,
+      "rmse_t1_watts": 1446.37,
+      "speedup_vs_1core": 2.44,
+      "parallel_efficiency_pct": 61.0
+    },
+    {
+      "cores": 8,
+      "partitions": 16,
+      "numTrees": 50,
+      "maxDepth": 8,
+      "featureSubsetStrategy": "onethird",
+      "load_cache_sec": 2.498,
+      "fit_sec": 25.005,
+      "eval_sec": 0.413,
+      "mae_t1_watts": 742.11,
+      "rmse_t1_watts": 1446.37,
+      "speedup_vs_1core": 2.65,
+      "parallel_efficiency_pct": 33.1
+    }
+  ]
+}

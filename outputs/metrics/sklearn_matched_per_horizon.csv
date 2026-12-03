@@ -1,0 +1,11 @@
+Model,Horizon,MAE_W,RMSE_W,Fit_Time_Sec
+RF 5x Single-Output (scikit-learn),t+1,681.54,1421.12,22.982
+RF 5x Single-Output (scikit-learn),t+2,970.85,1823.85,23.337
+RF 5x Single-Output (scikit-learn),t+3,1146.08,2028.45,23.737
+RF 5x Single-Output (scikit-learn),t+4,1276.23,2171.4,24.69
+RF 5x Single-Output (scikit-learn),t+5,1390.66,2294.24,26.412
+HistGBT (scikit-learn),t+1,704.24,1430.71,1.644
+HistGBT (scikit-learn),t+2,976.35,1826.12,1.531
+HistGBT (scikit-learn),t+3,1144.74,2028.24,1.533
+HistGBT (scikit-learn),t+4,1276.5,2165.58,1.538
+HistGBT (scikit-learn),t+5,1398.25,2300.78,1.522

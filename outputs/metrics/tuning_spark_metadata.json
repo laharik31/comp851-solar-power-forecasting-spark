@@ -1,0 +1,65 @@
+{
+  "spark_version": "4.2.0",
+  "master": "local[*]",
+  "partitions": 16,
+  "maxMemoryInMB": 64,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 10,
+  "inner_train_blocks": 132,
+  "val_blocks": 33,
+  "inner_train_windows": 38099,
+  "val_windows": 11294,
+  "inner_val_obs_gap_hours": 13.82,
+  "selected_configs": {
+    "RF 5x": {
+      "config_key": "spark_rf|trees=100|depth=10",
+      "params": {
+        "numTrees": 100,
+        "maxDepth": 10
+      },
+      "val_avg_rmse_w": 3287.21,
+      "val_avg_mae_w": 1940.04
+    },
+    "GBT 5x": {
+      "config_key": "spark_gbt|depth=3|iter=50|lr=0.1",
+      "params": {
+        "maxDepth": 3,
+        "maxIter": 50,
+        "stepSize": 0.1
+      },
+      "val_avg_rmse_w": 3347.31,
+      "val_avg_mae_w": 1972.11
+    }
+  },
+  "refit_results": [
+    {
+      "Model": "RF 5x Tuned (Spark MLlib)",
+      "Framework": "Apache Spark MLlib",
+      "Selected_Params": "{\"numTrees\": 100, \"maxDepth\": 10}",
+      "Val_Avg_RMSE_W": 3287.21,
+      "Test_Avg_MAE_W": 1110.32,
+      "Test_Avg_RMSE_W": 1959.6,
+      "Test_MAE_Pct_Cap": 4.02,
+      "Test_RMSE_Pct_Cap": 7.1,
+      "Test_RMSE_t1": 1437.04,
+      "Test_RMSE_t5": 2306.56,
+      "Refit_Train_Time_Sec": 524.28,
+      "Test_Infer_Sec": 3.93
+    },
+    {
+      "Model": "GBT 5x Tuned (Spark MLlib)",
+      "Framework": "Apache Spark MLlib",
+      "Selected_Params": "{\"maxDepth\": 3, \"maxIter\": 50, \"stepSize\": 0.1}",
+      "Val_Avg_RMSE_W": 3347.31,
+      "Test_Avg_MAE_W": 1216.16,
+      "Test_Avg_RMSE_W": 2049.32,
+      "Test_MAE_Pct_Cap": 4.41,
+      "Test_RMSE_Pct_Cap": 7.43,
+      "Test_RMSE_t1": 1485.01,
+      "Test_RMSE_t5": 2440.4,
+      "Refit_Train_Time_Sec": 58.71,
+      "Test_Infer_Sec": 1.483
+    }
+  ],
+  "total_tuning_fit_sec": 1181.48
+}

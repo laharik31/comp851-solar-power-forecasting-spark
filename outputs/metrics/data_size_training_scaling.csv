@@ -1,0 +1,5 @@
+Fraction_Pct,Train_Blocks,Train_Windows,Sklearn_RF_4Cores_Sec,Spark_RF_local4_Sec,Spark_Throughput_Win_Per_Sec,Sklearn_Throughput_Win_Per_Sec
+25,41,12824,5.351,19.455,659.2,2396.4
+50,82,26025,12.286,22.566,1153.3,2118.3
+75,124,35510,18.558,25.571,1388.7,1913.4
+100,165,49393,26.955,30.167,1637.3,1832.4

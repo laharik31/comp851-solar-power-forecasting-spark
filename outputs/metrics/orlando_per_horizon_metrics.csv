@@ -1,0 +1,16 @@
+Model,Horizon,MAE_W,RMSE_W
+Persistence,t+1,616.69,1478.43
+Persistence,t+2,896.08,1968.3
+Persistence,t+3,1068.23,2217.47
+Persistence,t+4,1195.75,2384.81
+Persistence,t+5,1305.31,2539.28
+Random Forest (scikit-learn),t+1,666.06,1424.05
+Random Forest (scikit-learn),t+2,952.47,1836.06
+Random Forest (scikit-learn),t+3,1122.25,2037.26
+Random Forest (scikit-learn),t+4,1253.81,2185.73
+Random Forest (scikit-learn),t+5,1365.24,2311.62
+GBT (scikit-learn),t+1,682.81,1421.54
+GBT (scikit-learn),t+2,985.27,1832.27
+GBT (scikit-learn),t+3,1165.04,2030.67
+GBT (scikit-learn),t+4,1287.05,2172.56
+GBT (scikit-learn),t+5,1409.96,2302.27

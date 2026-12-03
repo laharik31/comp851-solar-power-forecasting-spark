@@ -1,0 +1,16 @@
+Model,Horizon,MAE_W,RMSE_W
+MLP (PyTorch),t+1,874.93,1486.66
+MLP (PyTorch),t+2,1187.14,1905.43
+MLP (PyTorch),t+3,1378.99,2150.95
+MLP (PyTorch),t+4,1515.47,2305.42
+MLP (PyTorch),t+5,1663.71,2461.78
+SimpleRNN (PyTorch),t+1,708.71,1458.61
+SimpleRNN (PyTorch),t+2,1066.03,1889.06
+SimpleRNN (PyTorch),t+3,1260.27,2109.01
+SimpleRNN (PyTorch),t+4,1423.44,2275.3
+SimpleRNN (PyTorch),t+5,1550.81,2416.76
+LSTM (PyTorch),t+1,682.49,1441.3
+LSTM (PyTorch),t+2,1030.41,1890.37
+LSTM (PyTorch),t+3,1225.02,2120.11
+LSTM (PyTorch),t+4,1391.98,2287.13
+LSTM (PyTorch),t+5,1525.55,2434.53

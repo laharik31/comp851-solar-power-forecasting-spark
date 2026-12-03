@@ -1,0 +1,205 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx,array}
+\usepackage{url}
+\usepackage{microtype}
+
+\begin{document}
+
+\title{Reproducible Solar Power Forecasting Through Distributed Big Data Processing and Computationally Efficient Machine Learning\\[0.5em]
+\large Midterm Progress Report --- Preliminary Results}
+
+\author{
+\IEEEauthorblockN{Lahari Kari}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{North Carolina A\&T State University}, Greensboro, NC, USA \\
+\textbf{Role:} Sole investigator (project lead, implementation, and writing)}
+\thanks{Course Project Midterm Progress Report for COMP 851: Big Data Analytics, Fall 2026.}
+}
+
+\maketitle
+
+\begin{abstract}
+Very short-term photovoltaic (PV) power forecasting (1 to 5 minutes ahead) is essential for grid frequency regulation and battery storage dispatch. Andrade et al.\ evaluated how neural network capacity affects five-minute-ahead PV forecasting from a 120-minute history of solar irradiance, module temperature, and electrical power. This project reproduces that foundation and extends it with tree-based ensemble models and Apache Spark. This midterm report documents our preliminary study on a public floating PV dataset from Orlando, Florida. Following data cleaning, sentinel removal, and contiguous block-based sliding-window construction, 49,393 training windows and 17,402 test windows were extracted from 108,607 retained observations (out of 949,980 raw records), yielding a 74/26 chronological sample split with a five-week winter test period (December 18, 2023, to January 25, 2024). On this test set, persistence, scikit-learn Random Forest (RF), and scikit-learn Gradient-Boosted Trees (GBT) were independently measured: tree ensembles reduce RMSE relative to persistence (1958.94~W and 1951.86~W vs.\ 2117.66~W) but exhibit higher MAE (1071.97~W and 1106.02~W vs.\ 1016.41~W). Earlier Spark MLlib results represent an unverified implementation milestone, PySpark preprocessing is implemented but untested, and full neural-network reproductions represent future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Photovoltaic power forecasting, Apache Spark, PySpark, big data analytics, distributed machine learning, random forest, gradient-boosted trees, floating solar, preliminary study.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern electrical grids are experiencing rapid growth in renewable generation, predominantly driven by solar photovoltaic (PV) installations ranging from distributed rooftop arrays to utility-scale floating facilities \cite{dimd2022}. Unlike conventional generators that provide dispatchable electricity, PV generation exhibits extreme volatility driven by cloud passage and microclimatic shifts \cite{pombo2022}. System operators require accurate very short-term forecasts (1 to 5 minutes ahead) to regulate grid frequency, schedule spinning reserves, and coordinate battery energy storage systems \cite{marweni2023}.
+
+Recent literature has prioritized deep learning architectures, including Multilayer Perceptrons (MLP), Recurrent Neural Networks (RNN), and Long Short-Term Memory (LSTM) networks \cite{huang2023,su2025,lauria2022}. In an influential benchmark, Andrade et al.\ \cite{andrade2023} examined how network capacity impacts five-minute-ahead PV forecasting using 120 minutes of lagged meteorological and electrical telemetry. Their published empirical findings on a 5~kW system in Brazil demonstrated that an optimized MLP achieved predictive performance comparable to recurrent models (MAE of 117.31~W for MLP vs.\ 114.74~W for RNN and 114.73~W for LSTM; RMSE of 343.70~W for MLP vs.\ 340.17~W for RNN and 341.93~W for LSTM), while requiring only 4 seconds per training epoch compared to 125 seconds for RNN and 323 seconds for LSTM \cite{andrade2023}. This establishes that recurrent gating mechanisms can impose severe computational training burdens with diminishing accuracy gains.
+
+Concurrently, power analytics faces a big data scaling challenge. High-density loggers continuously capture multivariate sensor streams across utility solar installations. While single-node in-memory Python scripts suffice for small samples, they encounter memory exhaustion during rolling feature generation on multi-year streams \cite{falope2026}. Distributed computing engines, such as Apache Spark \cite{meng2016}, offer horizontal cluster scaling through MLlib, yet introduce scheduling and serialization overhead \cite{asgari2022,ali2024}. This raises a central research question: \emph{Under what dataset sizes and workloads does distributed processing with Spark MLlib become computationally advantageous over single-node tree models and deep sequence architectures for high-frequency photovoltaic forecasting?} This project addresses that question; because the original Brazilian dataset was not accessible during our initial phase, our preliminary experiments use a public floating PV dataset from Orlando, Florida \cite{matam_oedi}. All experimental results reported herein represent our own direct measurements and are strictly differentiated from the published baseline findings of Andrade et al.
+
+\section{Literature Review}
+A synthesis of recent literature reveals four primary research themes:
+
+\textbf{Photovoltaic Forecasting Paradigms:} For very short-term horizons, physical numerical weather models fail due to coarse spatial resolution and update latency \cite{pombo2022}. Consequently, data-driven machine learning has become standard practice. Dimd et al.\ \cite{dimd2022} reviewed machine-learning-based PV forecasting, noting that ensemble configurations consistently outperform classical baselines. Pombo et al.\ \cite{pombo2022} established benchmark evaluation protocols for machine learning. Studies combining regression and neural networks with metaheuristic optimization \cite{alrashidi2023}, multiscale decomposition \cite{marweni2023}, and grid-search cross-validation \cite{elshahat2024} further demonstrate the efficacy of data-driven methods for solar irradiance and power prediction.
+
+\textbf{Input Formulation and Data Constraints:} Input feature structures significantly influence forecasting accuracy. Tucci et al.\ \cite{tucci2024} demonstrated that incorporating lagged meteorological and generation telemetry substantially improves regional PV prediction. Messias et al.\ \cite{messias2026} addressed data scarcity by forecasting generation across neighboring solar plants in Brazil using spatial-temporal machine learning without local telemetry. In floating photovoltaics (FPV), Sulaiman et al.\ \cite{sulaiman2024} showed that environmental variables, including water temperature, alter panel efficiency. Furthermore, Keddouda et al.\ \cite{keddouda2024} highlighted that module temperature is a vital mediating variable governing electrical efficiency. In operational settings, telemetry is prone to missing values; Falope et al.\ \cite{falope2026} reviewed preprocessing techniques for statistical PV models, showing that cleaning thresholds and outlier detection fundamentally dictate downstream model fidelity.
+
+\textbf{Deep Learning Capacity and Sequence Models:} For very short-term horizons, deep sequential models have been widely studied. Huang and Yang \cite{huang2023} proposed memory-augmented recurrent networks for ultra-short-term forecasting, while Su et al.\ \cite{su2025} investigated hybrid deep learning for irradiance ramps. Lauria et al.\ \cite{lauria2022} applied fractional Caputo derivatives to model temporal memory effects. Nevertheless, Andrade et al.\ \cite{andrade2023} demonstrated that recurrent gating in LSTMs yields marginal accuracy gains (<1\% error difference) while multiplying training time by two orders of magnitude relative to an MLP, motivating lighter tree-based ensemble alternatives.
+
+\textbf{Distributed Frameworks and Tree Ensembles:} Tree ensembles, specifically Random Forests \cite{breiman2001} and Gradient-Boosted Trees \cite{friedman2001}, provide robustness to collinearity and capture nonlinear interactions without feature scaling. In big data contexts, Apache Spark provides scalable distributed computing via in-memory execution and MLlib \cite{meng2016}. Ali et al.\ \cite{ali2024} demonstrated Spark SQL and MLlib for processing massive smart-meter load streams. Asgari et al.\ \cite{asgari2022} investigated spatiotemporal partitioning strategies for distributed random forests on Spark, demonstrating near-linear scaling across multi-node clusters. However, few studies have conducted a controlled empirical evaluation comparing Spark-based distributed tree ensembles against single-node implementations and reference deep architectures under a unified, high-frequency chronological PV forecasting protocol.
+
+\section{Proposed Contributions}
+\label{sec:contrib}
+This midterm progress report delivers four explicit contributions:
+\begin{enumerate}
+    \item \textbf{Preliminary Tree-Based Evaluation:} We evaluate persistence, scikit-learn Random Forest, and Gradient-Boosted Trees on real floating PV telemetry, establishing baselines for accuracy and training runtime.
+    \item \textbf{Leakage-Aware Preprocessing Pipeline:} We design an end-to-end data preparation workflow enforcing sensor cleaning, sentinel filtering, contiguous block identification, and chronological train-test isolation.
+    \item \textbf{Audited Metric Framework:} We construct a verifiable evaluation pipeline exporting per-horizon and aggregate metrics directly from saved model binaries and test arrays.
+    \item \textbf{Distributed Engineering Groundwork:} We formulate modular PySpark preprocessing and Spark MLlib training pipelines, clearly demarcating measured results from historical logs and defining a structured roadmap toward cluster benchmarking.
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/figure1_pipeline_flowchart.png}
+\caption{End-to-End Computational Workflow and Component Verification Status. Green boxes represent fully implemented and experimentally measured components using Pandas, NumPy, and scikit-learn; the amber box indicates previously recorded Spark MLlib results that have not yet been independently reproduced; the grey dashed box designates future work. The PySpark distributed preprocessing pipeline (stages 1--6) is implemented but untested.}
+\label{fig:flow}
+\end{figure*}
+
+\section{Computational Methodology}
+The methodological design follows the workflow in Fig.~\ref{fig:flow}.
+
+\subsection{Telemetry Ingestion and Physical Unit Verification}
+\label{sec:data}
+The empirical investigation utilizes the Orlando, Florida floating PV dataset published by FSEC and NREL under OEDI \cite{matam_oedi}. The raw dataset comprises 949,980 one-minute observation rows collected from February 2021 through July 2024. In accordance with Andrade et al.\ \cite{andrade2023}, three synchronized physical channels are extracted: plane-of-array solar irradiance (\texttt{POAIR1}, $\text{W/m}^2$), module back-surface temperature (\texttt{SEPTMA}, $^\circ\text{C}$), and inverter active AC power output (\texttt{INVPWR}).
+
+\textbf{Physical Unit Validation:} Although the dataset metadata labels \texttt{INVPWR} as AC power in kW, observed values reach approximately 30,832. Interpreting these measurements directly as kW would imply output exceeding 30~MW from a system rated at 27.6~kW AC (31.5~kW DC). We therefore interpret the recorded values as watts for the preliminary analysis. This interpretation is supported by the system capacity and observed measurement magnitudes, although confirmation from the data provider remains desirable.
+
+\subsection{Data Cleaning and Selection Attrition}
+Industrial loggers record sentinels when sensors disconnect or time out. In the raw dataset, integer values $32766$ and $32767$ appear across channels and are treated as invalid missing records. To isolate genuine operational periods and eliminate nocturnal bias, a multi-stage cleaning filter is applied: (i) observations where $\text{POAIR1} \le 10~\text{W/m}^2$ are excluded to eliminate nighttime sensor noise; (ii) records where $\text{INVPWR} < 0~\text{W}$ are filtered to eliminate reverse current artifacts; and (iii) any record containing sentinel values $\ge 32766$ across the three channels is discarded.
+
+Of the 949,980 raw records, only \textbf{108,607 records (11.4\%)} survive the cleaning protocol, representing approximately 23\% of daylight records. This extensive attrition highlights that the usable dataset is substantially smaller than the raw telemetry volume suggests, reflecting a potential selection bias toward stable operational intervals that must be accounted for when assessing generalizability.
+
+\subsection{Contiguous Block Formation and Chronological Splitting}
+To prevent temporal data leakage, rolling lag windows cannot bridge across missing time intervals. Therefore, consecutive timestamps are grouped into contiguous operational blocks ($\Delta t \le 1~\text{minute}$) containing at least $\tau = 125$ consecutive valid observations (120 input minutes + 5 forecast minutes). This identifies 207 valid contiguous blocks, yielding 66,795 sliding windows.
+
+Chronological block-based partitioning is applied: the first 165 contiguous blocks (May 2022 to December 2023) are assigned to the training set $\mathcal{D}_{\text{train}}$ (49,393 windows), while the final 42 contiguous blocks (\textbf{December 18, 2023, to January 25, 2024}) are reserved for the test set $\mathcal{D}_{\text{test}}$ (17,402 windows), producing a \textbf{74/26 chronological sample split}. A verified unit test confirmed a 13.88-hour separation gap between the final training timestamp and the initial test timestamp, guaranteeing zero temporal overlap.
+
+\subsection{Problem Formulation and Model Specifications}
+Let $\mathbf{z}_t = [I_t, T_t, P_t]^T \in \mathbb{R}^3$. The forecasting model learns a direct multi-output mapping $f: \mathbb{R}^{360} \to \mathbb{R}^5$ from the 120-minute historical lookback window $\mathbf{X}_t = [\mathbf{z}_{t-119}^T, \dots, \mathbf{z}_t^T]^T \in \mathbb{R}^{360}$ to the future 5-minute trajectory $\hat{\mathbf{y}}_t = [\hat{P}_{t+1}, \dots, \hat{P}_{t+5}]^T$. Feature-wise Min-Max scalers are fitted exclusively on $\mathcal{D}_{\text{train}}$ and applied to $\mathcal{D}_{\text{test}}$ to prevent lookahead leakage:
+\begin{equation}
+\tilde{x} = \frac{x - \min(x_{\text{train}})}{\max(x_{\text{train}}) - \min(x_{\text{train}})}
+\end{equation}
+
+Three primary model paradigms are evaluated in our measured experiments:
+\begin{itemize}
+    \item \textbf{Persistence Baseline:} Standard operational benchmark assuming future generation remains constant: $\hat{P}_{t+k} = P_t$ for $k \in \{1, \dots, 5\}$.
+    \item \textbf{Random Forest (scikit-learn):} Ensemble of $B = 100$ trees (max depth 12) trained with mean squared error criteria using a native multi-output regression formulation \cite{breiman2001}.
+    \item \textbf{Gradient-Boosted Trees (scikit-learn):} Stage-wise additive boosting ensemble minimizing squared error loss \cite{friedman2001}. Five independent regressors are trained (one per lead time $t+k$), each with 50 iterations, learning rate 0.1, and max depth 5.
+\end{itemize}
+
+Predictions are inverted back to unscaled Watts before computing Mean Absolute Error ($\text{MAE}_k$) and Root Mean Square Error ($\text{RMSE}_k$):
+\begin{equation}
+\text{MAE}_k = \frac{1}{N} \sum_{i=1}^N \left| P_{i, t+k} - \hat{P}_{i, t+k} \right|, \quad
+\text{RMSE}_k = \sqrt{\frac{1}{N} \sum_{i=1}^N \left( P_{i, t+k} - \hat{P}_{i, t+k} \right)^2}
+\end{equation}
+
+\section{Preliminary Experimental Results}
+
+\subsection{Implementation and Component Verification Matrix}
+Table~\ref{tab:status} summarizes the implementation and verification status of all components across the repository, distinguishing audited results from unverified code and future milestones.
+
+\begin{table}[!t]
+\centering
+\caption{Implementation and Verification Status}
+\label{tab:status}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.42\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Component} & \textbf{Status} \\
+\midrule
+Pandas preprocessing / split & Implemented; checked against raw data \\
+Train-only MinMax scaling & Implemented; train-only design \\
+Persistence baseline & Measured; 17,402 test windows \\
+scikit-learn RF & Measured; 17,402 test windows \\
+scikit-learn GBT & Measured; 17,402 test windows \\
+PySpark preprocessing & Implemented, not yet tested \\
+Spark MLlib RF / GBT & Earlier log; not reproduced; unmatched \\
+MLP / RNN / LSTM & Planned \\
+Distributed scalability & Planned \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/figure2_horizon_error.png}
+\caption{Empirical Forecast Error Progression across the 5-Minute Lead Horizon ($t+1$ to $t+5$) for Measured Models on the Orlando Floating PV Test Set: (a) Mean Absolute Error (MAE) and (b) Root Mean Square Error (RMSE). Plotted directly from the audited evaluation export file \texttt{orlando\_per\_horizon\_metrics.csv}.}
+\label{fig:horizon}
+\end{figure*}
+
+\subsection{Measured Model Performance on the Orlando Test Set}
+Table~\ref{tab:measured_results} reports the quantitative preliminary results measured across the 17,402 unseen test windows for the persistence baseline, scikit-learn Random Forest, and scikit-learn Gradient-Boosted Trees. Fig.~\ref{fig:horizon} illustrates the per-horizon error trajectories across lead times $t+1$ through $t+5$.
+
+\begin{table}[!t]
+\centering
+\caption{Orlando Test Results: 17,402 Windows; Mean over Five Forecast Horizons}
+\label{tab:measured_results}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrrr@{}}
+\toprule
+\textbf{Model} & \textbf{MAE (W)} & \textbf{RMSE (W)} & \textbf{Train (s)} \\
+\midrule
+Persistence & \textbf{1016.41} & 2117.66 & --- \\
+RF (scikit-learn) & 1071.97 & 1958.94 & \textbf{84.52} \\
+GBT (scikit-learn) & 1106.02 & \textbf{1951.86} & 1221.46 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Analysis of Error Metrics: MAE versus RMSE Trade-off}
+The experimental results exhibit a distinct trade-off between linear and quadratic error metrics. Relative to persistence, Random Forest achieves a 7.5\% reduction in average RMSE (1958.94~W vs.\ 2117.66~W), while GBT achieves a 7.8\% reduction (1951.86~W vs.\ 2117.66~W). Because RMSE penalizes larger deviations quadratically, this reduction indicates that tree ensembles mitigate extreme prediction errors relative to persistence. Conversely, persistence achieves lower average MAE (1016.41~W) than Random Forest (1071.97~W, +5.5\%) and GBT (1106.02~W, +8.8\%), indicating that persistence remains competitive during steady conditions where minute-to-minute generation shifts negligibly. Whether this RMSE improvement stems specifically from cloud transients remains an untested hypothesis requiring weather segmentation.
+
+As depicted in Fig.~\ref{fig:horizon}, prediction error escalates monotonically across lead times for all models. For persistence, MAE rises from 616.69~W at $t+1$ to 1305.31~W at $t+5$, and RMSE rises from 1478.43~W to 2539.28~W. Tree models follow an identical upward slope, with GBT exhibiting marginally lower RMSE than RF at all lead steps ($1421.54$~W at $t+1$ vs.\ $2302.27$~W at $t+5$). In terms of training cost, while GBT achieves a slight RMSE advantage over RF ($7.08$~W difference), it requires 1221.46 seconds (~20.4 minutes) to train five sequential boosting models, compared to 84.52 seconds for the multi-output Random Forest—a $14.4\times$ computational efficiency advantage for RF.
+
+\subsection{Implementation Progress: Historical Spark MLlib Records}
+An initial distributed training script (\texttt{src/models/train\_spark\_mllib.py}) was executed earlier on a single workstation instance, recording an unverified average MAE of 1231.97~W (RMSE 2027.15~W, 56.58~s) for Random Forest and 1239.85~W (RMSE 2073.37~W, 47.50~s) for GBT. These historical records document development progress and must not be interpreted as a comparative benchmark. The Spark models were configured with significantly shallower tree architectures (30 trees, max depth 6 for RF; 20 iterations, max depth 4 for GBT) to accommodate local memory constraints, whereas the scikit-learn RF utilized 100 trees with depth 12. Rigorous, matched-capacity benchmarking represents a core task for the final project phase.
+
+\subsection{Experimental Limitations}
+Several limitations must be noted: (i) the test set spans only five winter weeks (December 18, 2023, to January 25, 2024), leaving seasonal generalization unproven; (ii) retaining only 11.4\% of raw records due to missing data and sentinel values means that the evaluation reflects an idealized subset of daytime operational conditions; (iii) quantitative results stem from single deterministic train-test executions without variance estimation; and (iv) no multi-node cluster benchmarking has yet been conducted, so empirical evidence of Spark scaling efficiency remains future work.
+
+\section{Future Work and Execution Roadmap}
+To complete the research objectives established for COMP 851, the remaining project scope is structured across four sequential phases leading to the December 4, 2026 final submission deadline (Table~\ref{tab:timeline}).
+
+\begin{table}[!t]
+\centering
+\caption{Remaining Project Milestones}
+\label{tab:timeline}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.29\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Dates} & \textbf{Planned deliverable} \\
+\midrule
+Oct 26--Nov 6 & Match Spark/scikit-learn settings; validate PySpark preprocessing \\
+Nov 7--20 & Implement/evaluate MLP, RNN, LSTM using available data \\
+Nov 21--30 & Profile scalability (4--32 cores); test lag-window sensitivity \\
+Dec 1--4 & Final report, reproducible code, project defense \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+This midterm progress report presented an end-to-end machine learning framework for very short-term photovoltaic power forecasting using real floating PV telemetry from Orlando, Florida. From 108,607 retained observations, we constructed 49,393 training and 17,402 test windows across a strict chronological split. Preliminary evaluations reveal that tree-based ensemble models achieve an approximate 7.5\% reduction in RMSE relative to persistence, though persistence retains superior MAE during steady conditions. Multi-output Random Forest models achieve this performance with an 84-second training duration, offering a computationally attractive profile for edge deployment. These empirical measurements establish a verified baseline for upcoming research phases, which will systematically execute matched-capacity comparisons with Apache Spark MLlib, profile distributed cluster scaling efficiency, and reproduce deep recurrent benchmarks.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

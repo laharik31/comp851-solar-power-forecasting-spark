@@ -1,0 +1,3 @@
+Model,Framework,Selected_Params,Val_Avg_RMSE_W,Test_Avg_MAE_W,Test_Avg_RMSE_W,Test_MAE_Pct_Cap,Test_RMSE_Pct_Cap,Test_RMSE_t1,Test_RMSE_t5,Refit_Train_Time_Sec,Test_Infer_Sec
+RF 5x Tuned (Spark MLlib),Apache Spark MLlib,"{""numTrees"": 100, ""maxDepth"": 10}",3287.21,1110.32,1959.6,4.02,7.1,1437.04,2306.56,524.28,3.93
+GBT 5x Tuned (Spark MLlib),Apache Spark MLlib,"{""maxDepth"": 3, ""maxIter"": 50, ""stepSize"": 0.1}",3347.31,1216.16,2049.32,4.41,7.43,1485.01,2440.4,58.71,1.483

@@ -1,0 +1,4 @@
+Model,Framework,Params,Epochs_Run,Best_Epoch,Sec_Per_Epoch,Avg_MAE_Watts,Avg_RMSE_Watts,MAE_Percent_Capacity,RMSE_Percent_Capacity,MAE_t1,MAE_t5,RMSE_t1,RMSE_t5,Total_Train_Time_Sec,Total_Eval_Time_Sec,Inference_Latency_ms_per_sample
+MLP (PyTorch),PyTorch (mps),43925,74,44,0.188,1324.05,2062.05,4.8,7.47,874.93,1663.71,1486.66,2461.78,13.89,0.033,0.0019
+SimpleRNN (PyTorch),PyTorch (mps),15605,69,39,1.425,1201.85,2029.75,4.35,7.35,708.71,1550.81,1458.61,2416.76,98.33,0.213,0.0122
+LSTM (PyTorch),PyTorch (mps),60605,99,69,3.135,1171.09,2034.69,4.24,7.37,682.49,1525.55,1441.3,2434.53,310.35,0.539,0.031

@@ -1,0 +1,38 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 10,
+  "n_train": 49393,
+  "n_test": 17402,
+  "models": [
+    {
+      "Model": "RF 5x Single-Output (scikit-learn)",
+      "Framework": "scikit-learn",
+      "Avg_MAE_Watts": 1093.07,
+      "Avg_RMSE_Watts": 1947.81,
+      "MAE_Percent_Capacity": 3.96,
+      "RMSE_Percent_Capacity": 7.06,
+      "MAE_t1": 681.54,
+      "MAE_t5": 1390.66,
+      "RMSE_t1": 1421.12,
+      "RMSE_t5": 2294.24,
+      "Total_Train_Time_Sec": 121.16,
+      "Total_Eval_Time_Sec": 0.144,
+      "Inference_Latency_ms_per_sample": 0.0083
+    },
+    {
+      "Model": "HistGBT (scikit-learn)",
+      "Framework": "scikit-learn",
+      "Avg_MAE_Watts": 1100.01,
+      "Avg_RMSE_Watts": 1950.29,
+      "MAE_Percent_Capacity": 3.99,
+      "RMSE_Percent_Capacity": 7.07,
+      "MAE_t1": 704.24,
+      "MAE_t5": 1398.25,
+      "RMSE_t1": 1430.71,
+      "RMSE_t5": 2300.78,
+      "Total_Train_Time_Sec": 7.77,
+      "Total_Eval_Time_Sec": 0.091,
+      "Inference_Latency_ms_per_sample": 0.0052
+    }
+  ]
+}

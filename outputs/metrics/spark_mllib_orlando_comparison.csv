@@ -1,0 +1,3 @@
+Model,Framework,Avg_MAE_Watts,Avg_RMSE_Watts,MAE_Percent_Capacity,RMSE_Percent_Capacity,MAE_t1,MAE_t5,RMSE_t1,RMSE_t5,Total_Train_Time_Sec,Total_Eval_Time_Sec,Inference_Latency_ms_per_sample
+Random Forest (Spark MLlib),Apache Spark MLlib,1109.47,1959.58,4.02,7.1,716.94,1395.11,1442.01,2301.7,737.52,4.06,0.233
+GBT (Spark MLlib),Apache Spark MLlib,1162.37,2038.97,4.21,7.39,758.43,1434.36,1496.02,2394.04,150.69,1.73,0.099
