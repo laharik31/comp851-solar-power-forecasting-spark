@@ -1,7 +1,7 @@
 # Reproducible Solar Power Forecasting with Apache Spark, Tree Ensembles, and Deep Sequence Models
 
 **Course:** COMP 851 — Big Data Analytics (Fall 2026)  
-**Author:** Lahari Kari, Department of Computer Science, North Carolina A&T State University  
+**Author:** Sri Lahari Kari, Department of Computational Data Science and Engineering, North Carolina A&T State University  
 
 ## Overview
 
